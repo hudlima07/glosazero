@@ -1,0 +1,5 @@
+numeroGuia;convenio;paciente;dataAtendimento;valorFaturado;valorGlosado;motivoGlosa
+1001;Bradesco Saúde;Paciente Exemplo 1;24/12/2026;1.200,00;150,00;Falta de autorização
+1002;Amil;Paciente Exemplo 2;24/12/2026;850,00;0,00;
+1003;STF Saúde;Paciente Exemplo 3;24/12/2026;2.300,00;400,00;Código TUSS divergente
+1004;ProSer;Paciente Exemplo 4;24/12/2026;640,00;80,00;Guia sem assinatura
