@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
@@ -38,6 +38,7 @@ export default function App() {
     setUsuario(null);
   }
 
+  useEffect(()=>{ if(usuario) carregarGuias(); },[usuario]);
   async function carregarGuias() {
     const token = localStorage.getItem("glosazero_token");
     const res = await fetch(`${API_URL}/guias`, { headers: { Authorization: `Bearer ${token}` } });
@@ -61,27 +62,53 @@ export default function App() {
   if (usuario) {
     const totalFat = guias.reduce((a,g)=>a+Number(g.valorFaturado||0),0);
     const totalGlo = guias.reduce((a,g)=>a+Number(g.valorGlosado||0),0);
+    const recebido = totalFat - totalGlo;
+    const pct = totalFat ? (totalGlo/totalFat*100) : 0;
+    const porConvenio: Record<string,number> = {};
+    guias.forEach(g=>{ porConvenio[g.convenio]=(porConvenio[g.convenio]||0)+Number(g.valorFaturado||0); });
+    const maxConv = Math.max(1,...Object.values(porConvenio));
+    const brl = (v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
     return (
-      <main style={{ fontFamily: "system-ui", padding: 32 }}>
-        <h1>GlosaZero</h1>
-        <p>Bem-vindo, {usuario.nome} ({usuario.perfil}) <button onClick={sair}>Sair</button></p>
-        <h2>Importar guias (CSV)</h2>
-        <p>Modelo: numeroGuia;convenio;paciente;dataAtendimento;valorFaturado;valorGlosado;motivoGlosa</p>
-        <input type="file" accept=".csv" onChange={importar} />
-        <button onClick={exemplo}>Criar exemplos (Bradesco, Amil, STF Saúde, ProSer)</button>
-        <button onClick={carregarGuias}>Atualizar lista</button>
-        {msg && <p>{msg}</p>}
-        <p><b>{guias.length} guias</b> — Faturado: R$ {totalFat.toFixed(2)} — Glosado: R$ {totalGlo.toFixed(2)}</p>
-        <table border={1} cellPadding={6}><thead><tr><th>Guia</th><th>Convênio</th><th>Paciente</th><th>Faturado</th><th>Glosado</th><th>Motivo</th><th>Status</th></tr></thead>
-        <tbody>{guias.map(g=>(<tr key={g.id}><td>{g.numeroGuia}</td><td>{g.convenio}</td><td>{g.paciente}</td><td>{g.valorFaturado}</td><td>{g.valorGlosado}</td><td>{g.motivoGlosa}</td><td>{g.status}</td></tr>))}</tbody></table>
-      </main>
+      <div>
+        <header className="topo"><div className="logo">Glosa<span>Zero</span></div>
+        <div>{usuario.nome} ({usuario.perfil}) <button onClick={sair}>Sair</button></div></header>
+        <main className="conteudo">
+          <h1>Painel de faturamento</h1>
+          <p>Guias, glosas e prazos de recurso dos convênios.</p>
+          <section className="cards">
+            <div className="card"><small>Total faturado</small><strong className="azul">{brl(totalFat)}</strong></div>
+            <div className="card"><small>Total glosado</small><strong className="vermelho">{brl(totalGlo)}</strong></div>
+            <div className="card"><small>A receber</small><strong className="verde">{brl(recebido)}</strong></div>
+            <div className="card"><small>% de glosa</small><strong className="amarelo">{pct.toFixed(1)}%</strong></div>
+            <div className="card"><small>Guias</small><strong>{guias.length}</strong></div>
+          </section>
+          <section className="painel"><h2>Faturado por convênio</h2>
+            {Object.entries(porConvenio).map(([nome,valor])=>(
+              <div className="barra-linha" key={nome}><span>{nome}</span><div className="barra"><i style={{width:`${valor/maxConv*100}%`}}/></div><b>{brl(valor)}</b></div>
+            ))}
+            {!guias.length && <p>Nenhuma guia ainda. Crie os exemplos ou importe um CSV.</p>}
+          </section>
+          <section className="painel"><h2>Importar guias (CSV)</h2>
+            <p>Modelo: numeroGuia;convenio;paciente;dataAtendimento;valorFaturado;valorGlosado;motivoGlosa</p>
+            <div className="acoes">
+              <input type="file" accept=".csv" onChange={importar} />
+              <button onClick={exemplo}>Criar exemplos (Bradesco, Amil, STF Saúde, ProSer)</button>
+              <button onClick={carregarGuias}>Atualizar</button>
+            </div>
+            {msg && <p>{msg}</p>}
+          </section>
+          <section className="painel"><h2>Guias</h2>
+            <table><thead><tr><th>Guia</th><th>Convênio</th><th>Paciente</th><th>Faturado</th><th>Glosado</th><th>Motivo</th><th>Status</th></tr></thead>
+            <tbody>{guias.map(g=>(<tr key={g.id}><td>{g.numeroGuia}</td><td>{g.convenio}</td><td>{g.paciente}</td><td>{brl(Number(g.valorFaturado))}</td><td>{brl(Number(g.valorGlosado))}</td><td>{g.motivoGlosa}</td><td><span className={`selo ${String(g.status).toLowerCase()}`}>{g.status}</span></td></tr>))}</tbody></table>
+          </section>
+        </main>
+      </div>
     );
   }
-
   return (
-    <main style={{ fontFamily: "system-ui", display: "grid", placeItems: "center", minHeight: "100vh" }}>
-      <form onSubmit={entrar} style={{ width: 320, display: "grid", gap: 12 }}>
-        <h1>GlosaZero</h1>
+    <main className="login">
+      <form onSubmit={entrar}>
+        <h1 className="logo">Glosa<span>Zero</span></h1>
         <p>Entre com sua conta para acessar o painel.</p>
         <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" />
         <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Senha" />
