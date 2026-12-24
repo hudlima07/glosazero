@@ -1,0 +1,9 @@
+GLOSAZERO - ESTRUTURA
+
+Pastas:
+- backend/   -> Spring Boot (abrir no IntelliJ)
+- frontend/  -> React + Vite (abrir no VS Code)
+- docs/      -> anotacoes do projeto
+
+Ordem dos projetos: GlosaZero -> OdontoAgenda SaaS -> CacaDev
+Meta: vaga de dev junior em 2027
